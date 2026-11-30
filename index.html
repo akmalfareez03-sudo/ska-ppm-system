@@ -11,6 +11,7 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
   <!-- Firebase App, Auth & Firestore Compat SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -187,15 +188,15 @@
         </form>
       </div>
 
-      <!-- EXCEL BATCH IMPORT -->
+      <!-- BATCH IMPORT (EXCEL & WORD .DOCX) -->
       <div class="bg-white p-5 rounded-xl shadow-md border border-slate-200 flex flex-wrap justify-between items-center gap-4">
         <div>
-          <h3 class="text-xs font-bold uppercase text-slate-800">Excel Batch Import</h3>
-          <p class="text-xs text-slate-500">Directly supports <code>Book1.xlsx</code>, <code>Book2.xlsx</code>, <code>Book3.xlsx</code>, <code>EAC CCTV IP Address System Progress.xlsx</code>, and <code>Phone SKA detail.xlsx</code>.</p>
+          <h3 class="text-xs font-bold uppercase text-slate-800">Batch Import (Excel & Word Checklist)</h3>
+          <p class="text-xs text-slate-500">Supports <code>.xlsx</code>, <code>.xls</code>, and official <code>.docx</code> checklists (auto-maps shaded/black cells to <strong>N/A</strong>).</p>
         </div>
         <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow">
-          📁 Choose Excel File
-          <input type="file" accept=".xlsx, .xls" class="hidden" @change="handleFileUpload($event)">
+          📁 Choose Excel / Word File
+          <input type="file" accept=".xlsx, .xls, .docx" class="hidden" @change="handleFileUpload($event)">
         </label>
       </div>
 

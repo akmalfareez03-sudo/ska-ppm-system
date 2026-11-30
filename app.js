@@ -85,7 +85,6 @@ document.addEventListener('alpine:init', () => {
       this.initAuthListener();
     },
 
-    // Convert any legacy 'OK' / 'NO' values into '✔' / '✖'
     normalizeChecklistSymbols(list) {
       const checkKeys = [
         'cctvPhysical', 'picQuality', 'viewFocus', 'recording', 'playback', 'ptzVolt', 'ptzPattern',
@@ -427,11 +426,16 @@ document.addEventListener('alpine:init', () => {
     },
 
     // =========================================================================
-    // MULTI-FORMAT EXCEL IMPORT (Book1, Book2, Book3, Progress CCTV/ACS, Phone)
+    // MULTI-FORMAT IMPORT (EXCEL .XLSX/.XLS & WORD .DOCX WITH SHADED N/A)
     // =========================================================================
     handleFileUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
+
+      if (file.name.toLowerCase().endsWith('.docx')) {
+        this.handleDocxUpload(file, event);
+        return;
+      }
 
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -550,27 +554,9 @@ document.addEventListener('alpine:init', () => {
                     model: String(model).trim(),
                     desc: String(desc).trim(),
                     ip: String(ip).trim(),
-
-                    cctvPhysical: '',
-                    picQuality: '',
-                    viewFocus: '',
-                    recording: '',
-                    playback: '',
-                    ptzVolt: '',
-                    ptzPattern: '',
-
-                    magLock: '',
-                    readerIn: '',
-                    readerOut: '',
-                    pushBtn: '',
-                    breakGlass: '',
-                    doorSensor: '',
-                    keySwitch: '',
-
-                    physicalCheck: '',
-                    callIn: '',
-                    callOut: '',
-
+                    cctvPhysical: '', picQuality: '', viewFocus: '', recording: '', playback: '', ptzVolt: '', ptzPattern: '',
+                    magLock: '', readerIn: '', readerOut: '', pushBtn: '', breakGlass: '', doorSensor: '', keySwitch: '',
+                    physicalCheck: '', callIn: '', callOut: '',
                     remarks: ''
                   };
                   assetMap.set(assetKey, newAssetData);
@@ -588,7 +574,7 @@ document.addEventListener('alpine:init', () => {
           this.phones = Array.from(assetMap.values());
           this.saveData();
 
-          alert(`File processed successfully!\n• Sheets Processed: ${workbook.SheetNames.join(', ')}\n• Added: ${addedCount} unit(s)\n• Updated: ${updatedCount} unit(s)\n• Total Current Assets: ${this.phones.length}`);
+          alert(`Excel processed successfully!\n• Sheets Processed: ${workbook.SheetNames.join(', ')}\n• Added: ${addedCount} unit(s)\n• Updated: ${updatedCount} unit(s)\n• Total Current Assets: ${this.phones.length}`);
           event.target.value = '';
         } catch (err) {
           console.error(err);
@@ -596,6 +582,134 @@ document.addEventListener('alpine:init', () => {
         }
       };
       reader.readAsArrayBuffer(file);
+    },
+
+    async handleDocxUpload(file, event) {
+      if (typeof JSZip === 'undefined') {
+        alert('JSZip library is not loaded. Please refresh the page.');
+        return;
+      }
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const zip = await JSZip.loadAsync(arrayBuffer);
+        const xmlText = await zip.file('word/document.xml').async('string');
+
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+        const rows = Array.from(xmlDoc.getElementsByTagName('w:tr'));
+
+        const isCellShadedBlack = (tc) => {
+          const shdList = tc.getElementsByTagName('w:shd');
+          if (!shdList || shdList.length === 0) return false;
+          const fill = (shdList[0].getAttribute('w:fill') || '').toUpperCase().replace('#', '');
+          if (!fill || fill === 'AUTO' || fill === 'FFFFFF' || fill === 'DCF2FD' || fill === 'ECF7FE' || fill === '009BE3') {
+            return false;
+          }
+          if (/^[0-9A-F]{6}$/.test(fill)) {
+            const r = parseInt(fill.substring(0, 2), 16);
+            const g = parseInt(fill.substring(2, 4), 16);
+            const b = parseInt(fill.substring(4, 6), 16);
+            const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+            return brightness < 160;
+          }
+          return true;
+        };
+
+        const parseCheckCell = (tc) => {
+          if (!tc) return '';
+          const text = (tc.textContent || '').trim();
+          if (text.includes('✓') || text.includes('✔') || text.toUpperCase() === 'OK') return '✔';
+          if (text.includes('✖') || text.includes('✗') || text.toUpperCase() === 'NO') return '✖';
+          if (text.toUpperCase() === 'N/A' || text.toUpperCase() === 'NA') return 'N/A';
+          if (isCellShadedBlack(tc)) return 'N/A';
+          return '';
+        };
+
+        const assetMap = new Map();
+        this.phones.forEach(item => {
+          if (item.tag) assetMap.set(String(item.tag).trim().toUpperCase(), item);
+        });
+
+        let addedCount = 0;
+        let updatedCount = 0;
+
+        rows.forEach(tr => {
+          const cells = Array.from(tr.getElementsByTagName('w:tc'));
+          if (cells.length < 10) return;
+
+          const col1Text = (cells[1]?.textContent || '').trim();
+          if (!/^RTS-[A-Z0-9-]+$/i.test(col1Text)) return;
+
+          const tag = col1Text.toUpperCase();
+          const isACS = tag.includes('-ACS-');
+          const isCCTV = tag.includes('-CTV-') || tag.includes('-CAM-');
+          const isPhone = tag.includes('-TEL-');
+
+          let existing = assetMap.get(tag);
+          if (!existing) {
+            existing = {
+              tag: tag,
+              category: isACS ? 'Access Control' : (isCCTV ? 'CCTV Camera' : (isPhone ? 'IP Phone' : 'Access Control')),
+              level: 'GF',
+              location: 'Unspecified',
+              model: isACS ? 'Access Door' : '-',
+              desc: isACS ? 'Access Door' : '-',
+              ip: '-',
+              cctvPhysical: '', picQuality: '', viewFocus: '', recording: '', playback: '', ptzVolt: '', ptzPattern: '',
+              magLock: '', readerIn: '', readerOut: '', pushBtn: '', breakGlass: '', doorSensor: '', keySwitch: '',
+              physicalCheck: '', callIn: '', callOut: '',
+              remarks: ''
+            };
+            assetMap.set(tag, existing);
+            addedCount++;
+          } else {
+            updatedCount++;
+          }
+
+          if (isACS && cells.length >= 11) {
+            existing.category = 'Access Control';
+            existing.location = (cells[2]?.textContent || '').trim() || existing.location;
+            existing.level = (cells[3]?.textContent || '').trim() || existing.level;
+            existing.magLock = parseCheckCell(cells[4]);
+            existing.readerIn = parseCheckCell(cells[5]);
+            existing.readerOut = parseCheckCell(cells[6]);
+            existing.pushBtn = parseCheckCell(cells[7]);
+            existing.breakGlass = parseCheckCell(cells[8]);
+            existing.doorSensor = parseCheckCell(cells[9]);
+            existing.keySwitch = parseCheckCell(cells[10]);
+            if (cells[11]) existing.remarks = (cells[11].textContent || '').trim();
+          } else if (isCCTV && cells.length >= 13) {
+            existing.category = 'CCTV Camera';
+            existing.level = (cells[2]?.textContent || '').trim() || existing.level;
+            existing.location = (cells[3]?.textContent || '').trim() || existing.location;
+            existing.desc = (cells[4]?.textContent || '').trim() || existing.desc;
+            existing.ip = (cells[5]?.textContent || '').trim() || existing.ip;
+            existing.cctvPhysical = parseCheckCell(cells[6]);
+            existing.picQuality = parseCheckCell(cells[7]);
+            existing.viewFocus = parseCheckCell(cells[8]);
+            existing.recording = parseCheckCell(cells[9]);
+            existing.playback = parseCheckCell(cells[10]);
+            existing.ptzVolt = parseCheckCell(cells[11]);
+            existing.ptzPattern = parseCheckCell(cells[12]);
+            if (cells[13]) existing.remarks = (cells[13].textContent || '').trim();
+          }
+        });
+
+        if (addedCount === 0 && updatedCount === 0) {
+          alert('No valid RTS asset rows were found in this Word document.');
+          return;
+        }
+
+        this.phones = Array.from(assetMap.values());
+        this.saveData();
+
+        alert(`Word (.docx) Checklist imported successfully!\n• New Assets Added: ${addedCount}\n• Existing Assets Updated: ${updatedCount}\n• Total Assets: ${this.phones.length}\n\nNote: Shaded/black cells have been automatically set to N/A.`);
+        event.target.value = '';
+      } catch (err) {
+        console.error('DOCX Import Error:', err);
+        alert('Failed to read Word (.docx) file: ' + err.message);
+      }
     },
 
     async clearAll() {
