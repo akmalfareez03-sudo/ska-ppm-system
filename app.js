@@ -1,5 +1,5 @@
 // =========================================================================
-// 1. KONFIGURASI FIREBASE CLOUD FIRESTORE & AUTHENTICATION
+// 1. FIREBASE CLOUD FIRESTORE & AUTHENTICATION CONFIGURATION
 // =========================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyCUTwGoGfengsUkPO5a9mF-LYm2AwgR3-s",
@@ -19,11 +19,11 @@ try {
   db = firebase.firestore();
   auth = firebase.auth();
 } catch (e) {
-  console.warn("Ralat inisialisasi Firebase:", e);
+  console.warn("Firebase initialization error:", e);
 }
 
 // =========================================================================
-// 2. ALPINE.JS APLIKASI PPM (MULTI-PAGE SUPPORT)
+// 2. ALPINE.JS PPM APPLICATION (MULTI-PAGE SUPPORT)
 // =========================================================================
 document.addEventListener('alpine:init', () => {
   Alpine.data('ppmApp', () => ({
@@ -40,7 +40,7 @@ document.addEventListener('alpine:init', () => {
     currentDate: new Date().toISOString().split('T')[0],
     footerTitle: 'Maintenance Checklist / CCTV',
     footerProjectName: 'PREVENTIVE MAINTENANCE: RTS LINK ICQC BUKIT CHAGAR',
-    notesDiscrepancies: 'Semua peralatan dan perkakasan berada dalam keadaan baik semasa ujian pencegahan dijalankan.',
+    notesDiscrepancies: 'All equipment and hardware are in good condition during preventive maintenance inspection.',
 
     searchQuery: '',
 
@@ -81,11 +81,27 @@ document.addEventListener('alpine:init', () => {
     isSyncing: false,
 
     init() {
+      this.normalizeChecklistSymbols(this.phones);
       this.initAuthListener();
     },
 
+    // Convert any legacy 'OK' / 'NO' values into '✔' / '✖'
+    normalizeChecklistSymbols(list) {
+      const checkKeys = [
+        'cctvPhysical', 'picQuality', 'viewFocus', 'recording', 'playback', 'ptzVolt', 'ptzPattern',
+        'magLock', 'readerIn', 'readerOut', 'pushBtn', 'breakGlass', 'doorSensor', 'keySwitch',
+        'physicalCheck', 'callIn', 'callOut'
+      ];
+      list.forEach(item => {
+        checkKeys.forEach(k => {
+          if (item[k] === 'OK') item[k] = '✔';
+          if (item[k] === 'NO') item[k] = '✖';
+        });
+      });
+    },
+
     // =========================================================================
-    // PENGURUSAN AUTO-REDIRECT ANTARA LOGIN.HTML & HALAMAN SISTEM
+    // AUTO-REDIRECT MANAGEMENT BETWEEN LOGIN.HTML & SYSTEM PAGES
     // =========================================================================
     initAuthListener() {
       if (!auth) {
@@ -124,13 +140,13 @@ document.addEventListener('alpine:init', () => {
         await auth.signInWithEmailAndPassword(this.loginEmail.trim(), this.loginPassword);
         window.location.replace('index.html');
       } catch (err) {
-        console.error("Ralat log masuk:", err);
+        console.error("Sign-in error:", err);
         if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
-          this.loginError = 'E-mel atau kata laluan tidak sah.';
+          this.loginError = 'Invalid email or password.';
         } else if (err.code === 'auth/too-many-requests') {
-          this.loginError = 'Terlalu banyak cubaan gagal. Sila cuba sebentar lagi.';
+          this.loginError = 'Too many failed attempts. Please try again later.';
         } else {
-          this.loginError = 'Gagal log masuk: ' + err.message;
+          this.loginError = 'Sign-in failed: ' + err.message;
         }
       } finally {
         this.isLoggingIn = false;
@@ -139,14 +155,14 @@ document.addEventListener('alpine:init', () => {
 
     async logoutUser() {
       if (!auth) return;
-      if (confirm('Adakah anda pasti mahu log keluar dari sistem?')) {
+      if (confirm('Are you sure you want to sign out of the system?')) {
         await auth.signOut();
         window.location.replace('login.html');
       }
     },
 
     // =========================================================================
-    // PENYELARASAN AWAN (CLOUD SYNC LISTENER - FIRESTORE)
+    // CLOUD SYNC LISTENER (FIRESTORE)
     // =========================================================================
     initCloudListener() {
       if (!db || !this.currentUser) return;
@@ -167,6 +183,7 @@ document.addEventListener('alpine:init', () => {
             }
 
             if (combinedAssets.length > 0) {
+              this.normalizeChecklistSymbols(combinedAssets);
               this.phones = combinedAssets;
               localStorage.setItem('ppm_phones', JSON.stringify(this.phones));
             }
@@ -177,7 +194,7 @@ document.addEventListener('alpine:init', () => {
             if (meta.notesDiscrepancies) this.notesDiscrepancies = meta.notesDiscrepancies;
             this.cloudConnected = true;
           } catch (err) {
-            console.error("Gagal memuat turun data serpihan awan:", err);
+            console.error("Failed to fetch cloud data chunks:", err);
           }
         } else {
           if (this.phones.length > 0) {
@@ -187,7 +204,7 @@ document.addEventListener('alpine:init', () => {
         }
         this.isSyncing = false;
       }, (error) => {
-        console.warn("Ralat sambungan Firestore:", error);
+        console.warn("Firestore connection error:", error);
         this.cloudConnected = false;
         this.isSyncing = false;
       });
@@ -223,7 +240,7 @@ document.addEventListener('alpine:init', () => {
         await batch.commit();
         this.cloudConnected = true;
       } catch (err) {
-        console.error("Ralat menyimpan ke Firestore:", err);
+        console.error("Error saving to Firestore:", err);
         this.cloudConnected = false;
       } finally {
         this.isSyncing = false;
@@ -231,7 +248,7 @@ document.addEventListener('alpine:init', () => {
     },
 
     // =========================================================================
-    // FUNGSI EDIT & PADAM ASET
+    // EDIT & DELETE ASSET FUNCTIONS
     // =========================================================================
     openEditModal(item) {
       this.editingOriginalTag = item.tag;
@@ -265,14 +282,14 @@ document.addEventListener('alpine:init', () => {
 
         this.saveData();
         this.closeEditModal();
-        alert('Maklumat aset berjaya dikemas kini!');
+        alert('Asset details updated successfully!');
       } else {
-        alert('Ralat: Aset tidak ditemui!');
+        alert('Error: Asset not found!');
       }
     },
 
     deleteAssetByItem(item) {
-      if (confirm(`Padam aset "${item.tag}" daripada rekod?`)) {
+      if (confirm(`Delete asset "${item.tag}" from records?`)) {
         const idx = this.phones.indexOf(item);
         if (idx !== -1) {
           this.phones.splice(idx, 1);
@@ -282,7 +299,7 @@ document.addEventListener('alpine:init', () => {
     },
 
     // =========================================================================
-    // PENAPIS & CARIAN ASET
+    // ASSET FILTER & SEARCH GETTERS
     // =========================================================================
     get searchResults() {
       if (!this.searchQuery.trim()) return [];
@@ -316,7 +333,7 @@ document.addEventListener('alpine:init', () => {
     },
 
     // =========================================================================
-    // KAWALAN CHECKLIST PUKAL & KATEGORI
+    // BULK CHECKLIST & CATEGORY CONTROLS
     // =========================================================================
     clearAllChecklistsBulk() {
       this.phones.forEach(item => {
@@ -328,40 +345,40 @@ document.addEventListener('alpine:init', () => {
         item.remarks = '';
       });
       this.saveData();
-      alert('Semua ruangan checklist telah dikosongkan secara pukal!');
+      alert('All checklist fields have been cleared in bulk!');
     },
 
     setAllChecklistsBulkOK() {
       this.phones.forEach(item => {
         const isPTZ = (item.desc && item.desc.toUpperCase().includes('PTZ')) || (item.model && item.model.toUpperCase().includes('PTZ'));
-        item.cctvPhysical = 'OK'; item.picQuality = 'OK'; item.viewFocus = 'OK';
-        item.recording = 'OK'; item.playback = 'OK';
-        item.ptzVolt = isPTZ ? 'OK' : 'N/A'; item.ptzPattern = isPTZ ? 'OK' : 'N/A';
-        item.magLock = 'OK'; item.readerIn = 'OK'; item.readerOut = 'N/A';
-        item.pushBtn = 'OK'; item.breakGlass = 'OK'; item.doorSensor = 'OK'; item.keySwitch = 'N/A';
-        item.physicalCheck = 'OK'; item.callIn = 'OK'; item.callOut = 'OK';
+        item.cctvPhysical = '✔'; item.picQuality = '✔'; item.viewFocus = '✔';
+        item.recording = '✔'; item.playback = '✔';
+        item.ptzVolt = isPTZ ? '✔' : 'N/A'; item.ptzPattern = isPTZ ? '✔' : 'N/A';
+        item.magLock = '✔'; item.readerIn = '✔'; item.readerOut = 'N/A';
+        item.pushBtn = '✔'; item.breakGlass = '✔'; item.doorSensor = '✔'; item.keySwitch = 'N/A';
+        item.physicalCheck = '✔'; item.callIn = '✔'; item.callOut = '✔';
         item.remarks = '';
       });
       this.saveData();
-      alert('Semua ruangan checklist telah diisi dengan status lalai.');
+      alert('All checklist fields have been marked with ✔.');
     },
 
     addNewCategory() {
       const cat = this.newCategoryName.trim();
-      if (!cat) return alert('Sila masukkan nama kategori!');
-      if (this.categories.includes(cat)) return alert('Kategori ini sudah wujud!');
+      if (!cat) return alert('Please enter a category name!');
+      if (this.categories.includes(cat)) return alert('This category already exists!');
       this.categories.push(cat);
       this.newAsset.category = cat;
       this.newCategoryName = '';
       this.saveData();
-      alert(`Kategori "${cat}" berjaya ditambah!`);
+      alert(`Category "${cat}" added successfully!`);
     },
 
     deleteCategory(catName) {
       const assetCount = this.countByCategory(catName);
-      let msg = `Padam kategori "${catName}"?`;
+      let msg = `Delete category "${catName}"?`;
       if (assetCount > 0) {
-        msg = `Amaran: Terdapat ${assetCount} aset di bawah kategori "${catName}". Jika dipadam, kategori aset tersebut akan ditukar kepada "Uncategorized". Teruskan?`;
+        msg = `Warning: There are ${assetCount} asset(s) under category "${catName}". If deleted, those assets will be moved to "Uncategorized". Continue?`;
       }
 
       if (confirm(msg)) {
@@ -378,7 +395,7 @@ document.addEventListener('alpine:init', () => {
     },
 
     addSingleAsset() {
-      if (!this.newAsset.tag.trim()) return alert('Sila masukkan Asset ID / Tagging!');
+      if (!this.newAsset.tag.trim()) return alert('Please enter an Asset ID / Tagging!');
 
       this.phones.push({
         tag: this.newAsset.tag.trim(),
@@ -396,7 +413,7 @@ document.addEventListener('alpine:init', () => {
 
       this.saveData();
       this.newAsset.tag = ''; this.newAsset.model = ''; this.newAsset.location = ''; this.newAsset.ip = '';
-      alert('Aset berjaya disimpan ke awan!');
+      alert('Asset saved to cloud successfully!');
     },
 
     get phonePages() {
@@ -410,7 +427,7 @@ document.addEventListener('alpine:init', () => {
     },
 
     // =========================================================================
-    // IMPORT EXCEL MULTI-FORMAT (Book1, Book2, Book3, Progress CCTV/ACS, Phone)
+    // MULTI-FORMAT EXCEL IMPORT (Book1, Book2, Book3, Progress CCTV/ACS, Phone)
     // =========================================================================
     handleFileUpload(event) {
       const file = event.target.files[0];
@@ -564,25 +581,25 @@ document.addEventListener('alpine:init', () => {
           });
 
           if (addedCount === 0 && updatedCount === 0) {
-            alert('Tiada data aset baharu ditemui dalam fail ini.');
+            alert('No new asset records found in this file.');
             return;
           }
 
           this.phones = Array.from(assetMap.values());
           this.saveData();
 
-          alert(`Berjaya memproses fail!\n• Tab Diproses: ${workbook.SheetNames.join(', ')}\n• Ditambah: ${addedCount} unit\n• Dikemaskini: ${updatedCount} unit\n• Jumlah Aset Semasa: ${this.phones.length}`);
+          alert(`File processed successfully!\n• Sheets Processed: ${workbook.SheetNames.join(', ')}\n• Added: ${addedCount} unit(s)\n• Updated: ${updatedCount} unit(s)\n• Total Current Assets: ${this.phones.length}`);
           event.target.value = '';
         } catch (err) {
           console.error(err);
-          alert('Ralat membaca fail Excel: ' + err.message);
+          alert('Error reading Excel file: ' + err.message);
         }
       };
       reader.readAsArrayBuffer(file);
     },
 
     async clearAll() {
-      if (confirm('Padam semua rekod aset daripada Cloud Database?')) {
+      if (confirm('Delete all asset records from Cloud Database?')) {
         this.phones = [];
         await this.saveData();
       }
@@ -593,11 +610,11 @@ document.addEventListener('alpine:init', () => {
     },
 
     // =========================================================================
-    // JANA DOKUMEN WORD (.DOCX) LANDSCAPE
+    // GENERATE LANDSCAPE WORD DOCUMENT (.DOCX)
     // =========================================================================
     async downloadDocxChecklist() {
       if (typeof docx === 'undefined') {
-        alert('Library docx sedang dimuatkan.');
+        alert('docx library is still loading.');
         return;
       }
 
@@ -675,20 +692,20 @@ document.addEventListener('alpine:init', () => {
             ph.desc || ph.model || "5MP Dome", ph.ip || "",
             ph.cctvPhysical || "", ph.picQuality || "", ph.viewFocus || "",
             ph.recording || "", ph.playback || "", ph.ptzVolt || "",
-            ph.ptzPattern || "", ""
+            ph.ptzPattern || "", ph.remarks || ""
           ];
         } else if (isACS) {
           cells = [
             String(idx + 1), ph.tag || "", ph.location || "", ph.level || "",
             ph.magLock || "", ph.readerIn || "", ph.readerOut || "",
             ph.pushBtn || "", ph.breakGlass || "", ph.doorSensor || "",
-            ph.keySwitch || "", ""
+            ph.keySwitch || "", ph.remarks || ""
           ];
         } else {
           cells = [
             String(idx + 1), ph.tag || "", ph.level || "", ph.location || "",
             ph.model || "", ph.desc || "", ph.ip || "",
-            ph.physicalCheck || "", ph.callIn || "", ph.callOut || "", ""
+            ph.physicalCheck || "", ph.callIn || "", ph.callOut || "", ph.remarks || ""
           ];
         }
 
@@ -700,7 +717,12 @@ document.addEventListener('alpine:init', () => {
             verticalAlign: VerticalAlign.CENTER,
             children: [new Paragraph({
               alignment: (cIdx === 0 || (isCCTV ? (cIdx === 2 || cIdx >= 6) : (cIdx === 3 || cIdx >= 4))) ? AlignmentType.CENTER : AlignmentType.LEFT,
-              children: [new TextRun({ text: txt, size: 12, bold: cIdx === 1 })]
+              children: [new TextRun({
+                text: txt,
+                size: 12,
+                bold: cIdx === 1 || txt === "✔" || txt === "✖",
+                color: txt === "✖" ? "DC2626" : "000000"
+              })]
             })]
           }))
         });
