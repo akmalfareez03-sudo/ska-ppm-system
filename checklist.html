@@ -7,6 +7,12 @@
 
   <style>
     [x-cloak] { display: none !important; }
+    @media print {
+      body, * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
   </style>
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -175,13 +181,20 @@
                       <td x-text="ph.location"></td>
                       <td class="font-mono text-center text-[10px]" x-text="ph.desc"></td>
                       <td class="font-mono text-[10px]" x-text="ph.ip"></td>
-                      <td class="text-center p-0"><select x-model="ph.cctvPhysical" @change="saveData()" :class="ph.cctvPhysical === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
-                      <td class="text-center p-0"><select x-model="ph.picQuality" @change="saveData()" :class="ph.picQuality === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
-                      <td class="text-center p-0"><select x-model="ph.viewFocus" @change="saveData()" :class="ph.viewFocus === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
-                      <td class="text-center p-0"><select x-model="ph.recording" @change="saveData()" :class="ph.recording === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
-                      <td class="text-center p-0"><select x-model="ph.playback" @change="saveData()" :class="ph.playback === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
-                      <td class="text-center p-0"><select x-model="ph.ptzVolt" @change="saveData()" :class="ph.ptzVolt === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
-                      <td class="text-center p-0"><select x-model="ph.ptzPattern" @change="saveData()" :class="ph.ptzPattern === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
+                      <template x-for="field in ['cctvPhysical', 'picQuality', 'viewFocus', 'recording', 'playback', 'ptzVolt', 'ptzPattern']" :key="field">
+                        <td class="text-center p-0"
+                            :class="ph[field] === 'N/A' ? 'bg-black' : ''"
+                            :style="ph[field] === 'N/A' ? 'background-color: #000000 !important;' : ''">
+                          <select x-model="ph[field]" @change="saveData()"
+                            :class="ph[field] === '✖' ? 'text-red-600' : (ph[field] === 'N/A' ? 'text-transparent' : 'text-slate-900')"
+                            class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none">
+                            <option value="" class="text-slate-900 bg-white"></option>
+                            <option value="✔" class="text-slate-900 bg-white">✔</option>
+                            <option value="✖" class="text-red-600 bg-white">✖</option>
+                            <option value="N/A" class="text-slate-900 bg-white">⬛ (Black)</option>
+                          </select>
+                        </td>
+                      </template>
                       <td><input type="text" x-model="ph.remarks" @change="saveData()" class="w-full bg-transparent text-[10px] outline-none"></td>
                     </tr>
                   </template>
@@ -215,13 +228,20 @@
                       <td class="font-bold font-mono text-slate-900" x-text="ph.tag"></td>
                       <td x-text="ph.location"></td>
                       <td class="text-center font-semibold" x-text="ph.level"></td>
-                      <td class="text-center p-0"><select x-model="ph.magLock" @change="saveData()" :class="ph.magLock === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
-                      <td class="text-center p-0"><select x-model="ph.readerIn" @change="saveData()" :class="ph.readerIn === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
-                      <td class="text-center p-0"><select x-model="ph.readerOut" @change="saveData()" :class="ph.readerOut === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
-                      <td class="text-center p-0"><select x-model="ph.pushBtn" @change="saveData()" :class="ph.pushBtn === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
-                      <td class="text-center p-0"><select x-model="ph.breakGlass" @change="saveData()" :class="ph.breakGlass === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
-                      <td class="text-center p-0"><select x-model="ph.doorSensor" @change="saveData()" :class="ph.doorSensor === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
-                      <td class="text-center p-0"><select x-model="ph.keySwitch" @change="saveData()" :class="ph.keySwitch === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
+                      <template x-for="field in ['magLock', 'readerIn', 'readerOut', 'pushBtn', 'breakGlass', 'doorSensor', 'keySwitch']" :key="field">
+                        <td class="text-center p-0"
+                            :class="ph[field] === 'N/A' ? 'bg-black' : ''"
+                            :style="ph[field] === 'N/A' ? 'background-color: #000000 !important;' : ''">
+                          <select x-model="ph[field]" @change="saveData()"
+                            :class="ph[field] === '✖' ? 'text-red-600' : (ph[field] === 'N/A' ? 'text-transparent' : 'text-slate-900')"
+                            class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none">
+                            <option value="" class="text-slate-900 bg-white"></option>
+                            <option value="✔" class="text-slate-900 bg-white">✔</option>
+                            <option value="✖" class="text-red-600 bg-white">✖</option>
+                            <option value="N/A" class="text-slate-900 bg-white">⬛ (Black)</option>
+                          </select>
+                        </td>
+                      </template>
                       <td><input type="text" x-model="ph.remarks" @change="saveData()" class="w-full bg-transparent text-[10px] outline-none"></td>
                     </tr>
                   </template>
@@ -257,9 +277,20 @@
                       <td class="font-mono text-center" x-text="ph.model"></td>
                       <td class="font-mono text-slate-700" x-text="ph.desc"></td>
                       <td class="font-mono" x-text="ph.ip"></td>
-                      <td class="text-center p-0"><select x-model="ph.physicalCheck" @change="saveData()" :class="ph.physicalCheck === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
-                      <td class="text-center p-0"><select x-model="ph.callIn" @change="saveData()" :class="ph.callIn === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
-                      <td class="text-center p-0"><select x-model="ph.callOut" @change="saveData()" :class="ph.callOut === '✖' ? 'text-red-600' : 'text-slate-900'" class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none"><option value=""></option><option value="✔">✔</option><option value="✖">✖</option><option value="N/A">N/A</option></select></td>
+                      <template x-for="field in ['physicalCheck', 'callIn', 'callOut']" :key="field">
+                        <td class="text-center p-0"
+                            :class="ph[field] === 'N/A' ? 'bg-black' : ''"
+                            :style="ph[field] === 'N/A' ? 'background-color: #000000 !important;' : ''">
+                          <select x-model="ph[field]" @change="saveData()"
+                            :class="ph[field] === '✖' ? 'text-red-600' : (ph[field] === 'N/A' ? 'text-transparent' : 'text-slate-900')"
+                            class="w-full h-full bg-transparent font-bold text-center text-xs outline-none cursor-pointer appearance-none">
+                            <option value="" class="text-slate-900 bg-white"></option>
+                            <option value="✔" class="text-slate-900 bg-white">✔</option>
+                            <option value="✖" class="text-red-600 bg-white">✖</option>
+                            <option value="N/A" class="text-slate-900 bg-white">⬛ (Black)</option>
+                          </select>
+                        </td>
+                      </template>
                       <td><input type="text" x-model="ph.remarks" @change="saveData()" class="w-full bg-transparent text-[11px] outline-none"></td>
                     </tr>
                   </template>

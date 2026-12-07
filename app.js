@@ -426,7 +426,7 @@ document.addEventListener('alpine:init', () => {
     },
 
     // =========================================================================
-    // MULTI-FORMAT IMPORT (EXCEL .XLSX/.XLS & WORD .DOCX WITH SHADED N/A)
+    // MULTI-FORMAT IMPORT (EXCEL .XLSX/.XLS & WORD .DOCX WITH SHADED BLACK)
     // =========================================================================
     handleFileUpload(event) {
       const file = event.target.files[0];
@@ -621,8 +621,7 @@ document.addEventListener('alpine:init', () => {
           const text = (tc.textContent || '').trim();
           if (text.includes('✓') || text.includes('✔') || text.toUpperCase() === 'OK') return '✔';
           if (text.includes('✖') || text.includes('✗') || text.toUpperCase() === 'NO') return '✖';
-          if (text.toUpperCase() === 'N/A' || text.toUpperCase() === 'NA') return 'N/A';
-          if (isCellShadedBlack(tc)) return 'N/A';
+          if (text.toUpperCase() === 'N/A' || text.toUpperCase() === 'NA' || isCellShadedBlack(tc)) return 'N/A';
           return '';
         };
 
@@ -704,7 +703,7 @@ document.addEventListener('alpine:init', () => {
         this.phones = Array.from(assetMap.values());
         this.saveData();
 
-        alert(`Word (.docx) Checklist imported successfully!\n• New Assets Added: ${addedCount}\n• Existing Assets Updated: ${updatedCount}\n• Total Assets: ${this.phones.length}\n\nNote: Shaded/black cells have been automatically set to N/A.`);
+        alert(`Word (.docx) Checklist imported successfully!\n• New Assets Added: ${addedCount}\n• Existing Assets Updated: ${updatedCount}\n• Total Assets: ${this.phones.length}`);
         event.target.value = '';
       } catch (err) {
         console.error('DOCX Import Error:', err);
@@ -797,7 +796,7 @@ document.addEventListener('alpine:init', () => {
       });
 
       const dataRows = this.reportAssets.map((ph, idx) => {
-        const bg = (idx % 2 === 1) ? "ecf7fe" : "dcf2fd";
+        const defaultBg = (idx % 2 === 1) ? "ecf7fe" : "dcf2fd";
         let cells = [];
 
         if (isCCTV) {
@@ -825,20 +824,23 @@ document.addEventListener('alpine:init', () => {
 
         return new TableRow({
           cantSplit: true,
-          children: cells.map((txt, cIdx) => new TableCell({
-            borders: blackBorder,
-            shading: { fill: bg },
-            verticalAlign: VerticalAlign.CENTER,
-            children: [new Paragraph({
-              alignment: (cIdx === 0 || (isCCTV ? (cIdx === 2 || cIdx >= 6) : (cIdx === 3 || cIdx >= 4))) ? AlignmentType.CENTER : AlignmentType.LEFT,
-              children: [new TextRun({
-                text: txt,
-                size: 12,
-                bold: cIdx === 1 || txt === "✔" || txt === "✖",
-                color: txt === "✖" ? "DC2626" : "000000"
+          children: cells.map((txt, cIdx) => {
+            const isBlackBox = txt === "N/A";
+            return new TableCell({
+              borders: blackBorder,
+              shading: { fill: isBlackBox ? "000000" : defaultBg },
+              verticalAlign: VerticalAlign.CENTER,
+              children: [new Paragraph({
+                alignment: (cIdx === 0 || (isCCTV ? (cIdx === 2 || cIdx >= 6) : (cIdx === 3 || cIdx >= 4))) ? AlignmentType.CENTER : AlignmentType.LEFT,
+                children: [new TextRun({
+                  text: isBlackBox ? "" : txt,
+                  size: 12,
+                  bold: cIdx === 1 || txt === "✔" || txt === "✖",
+                  color: txt === "✖" ? "DC2626" : "000000"
+                })]
               })]
-            })]
-          }))
+            });
+          })
         });
       });
 
